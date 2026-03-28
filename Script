@@ -1,0 +1,578 @@
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "EclipseTradeUI"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 10
+gui.IgnoreGuiInset = true
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+-- ═══════════════════════════════════════
+-- SMALL LOADING CARD
+-- ═══════════════════════════════════════
+
+local card = Instance.new("Frame", gui)
+card.Size = UDim2.new(0, 260, 0, 110)
+card.Position = UDim2.new(0.5, -130, 0.5, -55)
+card.BackgroundColor3 = Color3.fromRGB(10, 8, 20)
+card.BorderSizePixel = 0
+card.ZIndex = 100
+card.ClipsDescendants = true
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
+local cardS = Instance.new("UIStroke", card)
+cardS.Color = Color3.fromRGB(140, 60, 255)
+cardS.Thickness = 1.5
+cardS.Transparency = 0.2
+
+-- Card background gradient
+local cardG = Instance.new("UIGradient", card)
+cardG.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 8, 36)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 5, 18)),
+})
+cardG.Rotation = 135
+
+-- Tiny stars inside card
+for i = 1, 18 do
+	local s = Instance.new("Frame", card)
+	s.Size = UDim2.new(0, math.random(1,2), 0, math.random(1,2))
+	s.Position = UDim2.new(math.random()/1, 0, math.random()/1, 0)
+	s.BackgroundColor3 = Color3.fromRGB(200, 180, 255)
+	s.BackgroundTransparency = math.random(55, 88) / 100
+	s.BorderSizePixel = 0
+	s.ZIndex = 100
+	Instance.new("UICorner", s).CornerRadius = UDim.new(1, 0)
+end
+
+-- Crown + ECL row
+local crown = Instance.new("TextLabel", card)
+crown.Size = UDim2.new(0, 28, 0, 28)
+crown.Position = UDim2.new(0, 14, 0, 12)
+crown.Text = "👑"
+crown.Font = Enum.Font.GothamBlack
+crown.TextScaled = true
+crown.BackgroundTransparency = 1
+crown.ZIndex = 102
+
+local eclText = Instance.new("TextLabel", card)
+eclText.Size = UDim2.new(0, 120, 0, 20)
+eclText.Position = UDim2.new(0, 46, 0, 18)
+eclText.Text = "ECLIPSE"
+eclText.Font = Enum.Font.GothamBlack
+eclText.TextScaled = true
+eclText.BackgroundTransparency = 1
+eclText.ZIndex = 102
+local eclG = Instance.new("UIGradient", eclText)
+eclG.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0,   Color3.fromRGB(180, 100, 255)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+	ColorSequenceKeypoint.new(1,   Color3.fromRGB(180, 100, 255)),
+})
+eclG.Rotation = 0
+
+-- Status label
+local statusLabel = Instance.new("TextLabel", card)
+statusLabel.Size = UDim2.new(1, -20, 0, 16)
+statusLabel.Position = UDim2.new(0, 10, 0, 44)
+statusLabel.Text = "Loading..."
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextScaled = true
+statusLabel.TextColor3 = Color3.fromRGB(110, 80, 170)
+statusLabel.BackgroundTransparency = 1
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.ZIndex = 102
+
+-- Percent label (right aligned)
+local pctLabel = Instance.new("TextLabel", card)
+pctLabel.Size = UDim2.new(0, 50, 0, 16)
+pctLabel.Position = UDim2.new(1, -58, 0, 44)
+pctLabel.Text = "0%"
+pctLabel.Font = Enum.Font.GothamBold
+pctLabel.TextScaled = true
+pctLabel.TextColor3 = Color3.fromRGB(160, 100, 255)
+pctLabel.BackgroundTransparency = 1
+pctLabel.TextXAlignment = Enum.TextXAlignment.Right
+pctLabel.ZIndex = 102
+
+-- Bar background
+local barBg = Instance.new("Frame", card)
+barBg.Size = UDim2.new(1, -20, 0, 6)
+barBg.Position = UDim2.new(0, 10, 0, 66)
+barBg.BackgroundColor3 = Color3.fromRGB(22, 12, 45)
+barBg.BorderSizePixel = 0
+barBg.ZIndex = 102
+Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
+
+-- Bar fill
+local barFill = Instance.new("Frame", barBg)
+barFill.Size = UDim2.new(0, 0, 1, 0)
+barFill.BackgroundColor3 = Color3.fromRGB(150, 70, 255)
+barFill.BorderSizePixel = 0
+barFill.ZIndex = 103
+Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
+local fillG = Instance.new("UIGradient", barFill)
+fillG.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0,   Color3.fromRGB(90, 30, 200)),
+	ColorSequenceKeypoint.new(0.6, Color3.fromRGB(180, 90, 255)),
+	ColorSequenceKeypoint.new(1,   Color3.fromRGB(230, 180, 255)),
+})
+
+-- Tip glow dot
+local tip = Instance.new("Frame", barFill)
+tip.Size = UDim2.new(0, 10, 0, 10)
+tip.Position = UDim2.new(1, -5, 0.5, -5)
+tip.BackgroundColor3 = Color3.fromRGB(255, 220, 255)
+tip.BackgroundTransparency = 0.1
+tip.BorderSizePixel = 0
+tip.ZIndex = 104
+Instance.new("UICorner", tip).CornerRadius = UDim.new(1, 0)
+
+task.spawn(function()
+	while tip and tip.Parent do
+		TweenService:Create(tip, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency=0.75}):Play()
+		task.wait(0.4)
+		TweenService:Create(tip, TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {BackgroundTransparency=0.05}):Play()
+		task.wait(0.4)
+	end
+end)
+
+-- Stroke pulse
+task.spawn(function()
+	while card and card.Parent do
+		TweenService:Create(cardS, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency=0.6}):Play()
+		task.wait(1.2)
+		TweenService:Create(cardS, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency=0.05}):Play()
+		task.wait(1.2)
+	end
+end)
+
+-- ═══════════════════════════════════════
+-- MAIN UI
+-- ═══════════════════════════════════════
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 380, 0, 270)
+frame.Position = UDim2.new(0.5, -190, 0.5, -135)
+frame.BackgroundColor3 = Color3.fromRGB(10, 10, 18)
+frame.ClipsDescendants = true
+frame.BorderSizePixel = 0
+frame.Visible = false
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
+local fS = Instance.new("UIStroke", frame)
+fS.Color = Color3.fromRGB(200, 200, 200)
+fS.Thickness = 1.5
+fS.Transparency = 0.4
+
+local fbg = Instance.new("Frame", frame)
+fbg.Size = UDim2.new(1,0,1,0)
+fbg.BackgroundColor3 = Color3.fromRGB(14,14,20)
+fbg.BorderSizePixel = 0
+fbg.ZIndex = 0
+local fbgG = Instance.new("UIGradient", fbg)
+fbgG.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(20,20,30)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(8,8,14)),
+})
+fbgG.Rotation = 135
+
+for i = 1, 18 do
+	local s = Instance.new("Frame", fbg)
+	s.Size = UDim2.new(0, math.random(1,2), 0, math.random(1,2))
+	s.Position = UDim2.new(math.random()/1, math.random(-4,4), math.random()/1, math.random(-4,4))
+	s.BackgroundColor3 = Color3.fromRGB(220,220,240)
+	s.BackgroundTransparency = math.random(55,88)/100
+	s.BorderSizePixel = 0
+	s.ZIndex = 0
+	Instance.new("UICorner", s).CornerRadius = UDim.new(1,0)
+end
+
+-- DRAG
+local dragging, dragInput, dragStart, startPos
+local function updateDrag(input)
+	local d = input.Position - dragStart
+	frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset+d.X, startPos.Y.Scale, startPos.Y.Offset+d.Y)
+end
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging=true; dragStart=input.Position; startPos=frame.Position
+		input.Changed:Connect(function() if input.UserInputState==Enum.UserInputState.End then dragging=false end end)
+	end
+end)
+frame.InputChanged:Connect(function(input)
+	if input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch then dragInput=input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if input==dragInput and dragging then updateDrag(input) end
+end)
+
+-- SIDEBAR
+local sidebar = Instance.new("Frame", frame)
+sidebar.Size = UDim2.new(0,100,1,0)
+sidebar.BackgroundColor3 = Color3.fromRGB(10,10,16)
+sidebar.BorderSizePixel = 0
+sidebar.ZIndex = 2
+local sbS = Instance.new("UIStroke", sidebar)
+sbS.Color = Color3.fromRGB(180,180,180)
+sbS.Thickness = 1
+sbS.Transparency = 0.7
+local sbG = Instance.new("UIGradient", sidebar)
+sbG.Color = ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(18,18,28)),ColorSequenceKeypoint.new(1,Color3.fromRGB(10,10,16))})
+sbG.Rotation = 180
+
+local lf = Instance.new("Frame", sidebar)
+lf.Size = UDim2.new(1,0,0,60)
+lf.BackgroundTransparency = 1
+lf.ZIndex = 3
+
+local lCrown = Instance.new("TextLabel", lf)
+lCrown.Size = UDim2.new(1,0,0,22)
+lCrown.Position = UDim2.new(0,0,0,5)
+lCrown.Text = "👑"
+lCrown.Font = Enum.Font.GothamBlack
+lCrown.TextScaled = true
+lCrown.BackgroundTransparency = 1
+lCrown.ZIndex = 3
+
+local lECL = Instance.new("TextLabel", lf)
+lECL.Size = UDim2.new(1,-6,0,20)
+lECL.Position = UDim2.new(0,3,0,28)
+lECL.Text = "ECL"
+lECL.Font = Enum.Font.GothamBlack
+lECL.TextScaled = true
+lECL.TextColor3 = Color3.fromRGB(255,255,255)
+lECL.BackgroundTransparency = 1
+lECL.ZIndex = 3
+local lECLG = Instance.new("UIGradient", lECL)
+lECLG.Color = ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(1,Color3.fromRGB(160,160,180))})
+lECLG.Rotation = 90
+
+local sdiv = Instance.new("Frame", sidebar)
+sdiv.Size = UDim2.new(0.7,0,0,1)
+sdiv.Position = UDim2.new(0.15,0,0,60)
+sdiv.BackgroundColor3 = Color3.fromRGB(180,180,180)
+sdiv.BackgroundTransparency = 0.6
+sdiv.BorderSizePixel = 0
+sdiv.ZIndex = 3
+
+local content = Instance.new("Frame", frame)
+content.Size = UDim2.new(1,-100,1,0)
+content.Position = UDim2.new(0,100,0,0)
+content.BackgroundTransparency = 1
+content.ZIndex = 2
+
+local tabs, currentTab = {}, nil
+local function createTab(name, index)
+	local btn = Instance.new("TextButton", sidebar)
+	btn.Size = UDim2.new(1,-12,0,30)
+	btn.Position = UDim2.new(0,6,0,68+index*36)
+	btn.Text = name
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.BackgroundColor3 = Color3.fromRGB(22,22,32)
+	btn.TextColor3 = Color3.fromRGB(160,160,180)
+	btn.BorderSizePixel = 0
+	btn.ZIndex = 4
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0,7)
+	local bs = Instance.new("UIStroke", btn)
+	bs.Color = Color3.fromRGB(160,160,180)
+	bs.Thickness = 1
+	bs.Transparency = 0.75
+	local page = Instance.new("Frame", content)
+	page.Size = UDim2.new(1,0,1,0)
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.ZIndex = 3
+	tabs[name] = {Button=btn, Page=page, Stroke=bs}
+	btn.MouseButton1Click:Connect(function()
+		if currentTab then
+			currentTab.Page.Visible=false
+			currentTab.Button.BackgroundColor3=Color3.fromRGB(22,22,32)
+			currentTab.Button.TextColor3=Color3.fromRGB(160,160,180)
+			currentTab.Stroke.Transparency=0.75
+		end
+		currentTab=tabs[name]
+		currentTab.Page.Visible=true
+		currentTab.Button.BackgroundColor3=Color3.fromRGB(50,50,70)
+		currentTab.Button.TextColor3=Color3.fromRGB(255,255,255)
+		currentTab.Stroke.Transparency=0.2
+	end)
+	return page
+end
+
+local menuTab    = createTab("Menu",    0)
+local discordTab = createTab("Discord", 1)
+local creditTab  = createTab("Credits", 2)
+tabs["Menu"].Page.Visible=true
+tabs["Menu"].Button.BackgroundColor3=Color3.fromRGB(50,50,70)
+tabs["Menu"].Button.TextColor3=Color3.fromRGB(255,255,255)
+tabs["Menu"].Stroke.Transparency=0.2
+currentTab=tabs["Menu"]
+
+local function createToggle(parent, text, y)
+	local c=Instance.new("Frame",parent)
+	c.Size=UDim2.new(0.88,0,0,42)
+	c.Position=UDim2.new(0.06,0,0,y)
+	c.BackgroundColor3=Color3.fromRGB(18,18,28)
+	c.BorderSizePixel=0
+	c.ZIndex=4
+	Instance.new("UICorner",c).CornerRadius=UDim.new(0,9)
+	local cs=Instance.new("UIStroke",c)
+	cs.Color=Color3.fromRGB(160,160,200)
+	cs.Thickness=1
+	cs.Transparency=0.65
+	local lb=Instance.new("TextLabel",c)
+	lb.Size=UDim2.new(0.62,0,1,0)
+	lb.Position=UDim2.new(0,10,0,0)
+	lb.Text=text
+	lb.BackgroundTransparency=1
+	lb.TextScaled=true
+	lb.Font=Enum.Font.GothamSemibold
+	lb.TextColor3=Color3.fromRGB(220,220,235)
+	lb.TextXAlignment=Enum.TextXAlignment.Left
+	lb.ZIndex=4
+	local tr=Instance.new("Frame",c)
+	tr.Size=UDim2.new(0,44,0,22)
+	tr.Position=UDim2.new(1,-52,0.5,-11)
+	tr.BackgroundColor3=Color3.fromRGB(40,40,55)
+	tr.BorderSizePixel=0
+	tr.ZIndex=4
+	Instance.new("UICorner",tr).CornerRadius=UDim.new(1,0)
+	local kn=Instance.new("Frame",tr)
+	kn.Size=UDim2.new(0,16,0,16)
+	kn.Position=UDim2.new(0,3,0.5,-8)
+	kn.BackgroundColor3=Color3.fromRGB(180,180,200)
+	kn.BorderSizePixel=0
+	kn.ZIndex=5
+	Instance.new("UICorner",kn).CornerRadius=UDim.new(1,0)
+	local state=false
+	c.InputBegan:Connect(function(input)
+		if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+			state=not state
+			TweenService:Create(kn,TweenInfo.new(0.22,Enum.EasingStyle.Quart),{Position=state and UDim2.new(1,-19,0.5,-8) or UDim2.new(0,3,0.5,-8)}):Play()
+			TweenService:Create(tr,TweenInfo.new(0.22),{BackgroundColor3=state and Color3.fromRGB(80,80,120) or Color3.fromRGB(40,40,55)}):Play()
+			TweenService:Create(kn,TweenInfo.new(0.22),{BackgroundColor3=state and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,200)}):Play()
+		end
+	end)
+end
+
+-- MENU TAB
+local mh=Instance.new("TextLabel",menuTab)
+mh.Size=UDim2.new(1,-14,0,24)
+mh.Position=UDim2.new(0,7,0,7)
+mh.Text="⚙  Trade Options"
+mh.Font=Enum.Font.GothamBold
+mh.TextScaled=true
+mh.TextColor3=Color3.fromRGB(210,210,230)
+mh.BackgroundTransparency=1
+mh.TextXAlignment=Enum.TextXAlignment.Left
+mh.ZIndex=4
+createToggle(menuTab,"Freeze Trade",38)
+createToggle(menuTab,"Force Accept",88)
+
+-- DISCORD TAB
+local di=Instance.new("TextLabel",discordTab)
+di.Size=UDim2.new(1,0,0,52)
+di.Position=UDim2.new(0,0,0,12)
+di.Text="🎮"
+di.Font=Enum.Font.GothamBlack
+di.TextScaled=true
+di.BackgroundTransparency=1
+di.ZIndex=4
+local dt=Instance.new("TextLabel",discordTab)
+dt.Size=UDim2.new(1,-16,0,22)
+dt.Position=UDim2.new(0,8,0,68)
+dt.Text="Join Eclipse Discord"
+dt.Font=Enum.Font.GothamBold
+dt.TextScaled=true
+dt.TextColor3=Color3.fromRGB(200,200,220)
+dt.BackgroundTransparency=1
+dt.ZIndex=4
+local ds=Instance.new("TextLabel",discordTab)
+ds.Size=UDim2.new(1,-16,0,22)
+ds.Position=UDim2.new(0,8,0,92)
+ds.Text="Click below to copy the invite!"
+ds.Font=Enum.Font.Gotham
+ds.TextScaled=true
+ds.TextColor3=Color3.fromRGB(110,110,145)
+ds.BackgroundTransparency=1
+ds.ZIndex=4
+local cb=Instance.new("TextButton",discordTab)
+cb.Size=UDim2.new(0.78,0,0,38)
+cb.Position=UDim2.new(0.11,0,0,122)
+cb.Text="🔗  Copy Invite Link"
+cb.Font=Enum.Font.GothamBold
+cb.TextScaled=true
+cb.TextColor3=Color3.fromRGB(255,255,255)
+cb.BackgroundColor3=Color3.fromRGB(88,101,242)
+cb.BorderSizePixel=0
+cb.ZIndex=4
+Instance.new("UICorner",cb).CornerRadius=UDim.new(0,9)
+local cbS=Instance.new("UIStroke",cb)
+cbS.Color=Color3.fromRGB(160,170,255)
+cbS.Thickness=1
+cbS.Transparency=0.5
+cb.MouseButton1Click:Connect(function()
+	setclipboard("https://discord.gg/NtAPnSDBmq")
+	cb.Text="✔  Copied!"
+	TweenService:Create(cb,TweenInfo.new(0.15),{BackgroundColor3=Color3.fromRGB(60,180,100)}):Play()
+	task.wait(2)
+	cb.Text="🔗  Copy Invite Link"
+	TweenService:Create(cb,TweenInfo.new(0.15),{BackgroundColor3=Color3.fromRGB(88,101,242)}):Play()
+end)
+cb.MouseEnter:Connect(function() TweenService:Create(cb,TweenInfo.new(0.15),{BackgroundColor3=Color3.fromRGB(110,120,255)}):Play() end)
+cb.MouseLeave:Connect(function() TweenService:Create(cb,TweenInfo.new(0.15),{BackgroundColor3=Color3.fromRGB(88,101,242)}):Play() end)
+
+-- CREDITS TAB
+local cg=Instance.new("Frame",creditTab)
+cg.Size=UDim2.new(0,100,0,100)
+cg.Position=UDim2.new(0.5,-50,0,-6)
+cg.BackgroundColor3=Color3.fromRGB(200,200,220)
+cg.BackgroundTransparency=0.88
+cg.BorderSizePixel=0
+cg.ZIndex=3
+Instance.new("UICorner",cg).CornerRadius=UDim.new(1,0)
+local avc=Instance.new("Frame",creditTab)
+avc.Size=UDim2.new(0,54,0,54)
+avc.Position=UDim2.new(0.5,-27,0,8)
+avc.BackgroundColor3=Color3.fromRGB(20,20,30)
+avc.BorderSizePixel=0
+avc.ZIndex=4
+Instance.new("UICorner",avc).CornerRadius=UDim.new(1,0)
+local avcS=Instance.new("UIStroke",avc)
+avcS.Color=Color3.fromRGB(220,220,240)
+avcS.Thickness=2
+local avcCr=Instance.new("TextLabel",avc)
+avcCr.Size=UDim2.new(1,0,0.5,0)
+avcCr.Position=UDim2.new(0,0,0,2)
+avcCr.Text="👑"
+avcCr.Font=Enum.Font.GothamBlack
+avcCr.TextScaled=true
+avcCr.BackgroundTransparency=1
+avcCr.ZIndex=5
+local avcE=Instance.new("TextLabel",avc)
+avcE.Size=UDim2.new(1,-4,0.38,0)
+avcE.Position=UDim2.new(0,2,0.58,0)
+avcE.Text="ECL"
+avcE.Font=Enum.Font.GothamBlack
+avcE.TextScaled=true
+avcE.TextColor3=Color3.fromRGB(255,255,255)
+avcE.BackgroundTransparency=1
+avcE.ZIndex=5
+local cto=Instance.new("TextLabel",creditTab)
+cto.Size=UDim2.new(1,-16,0,18)
+cto.Position=UDim2.new(0,8,0,68)
+cto.Text="Credit to"
+cto.Font=Enum.Font.Gotham
+cto.TextScaled=true
+cto.TextColor3=Color3.fromRGB(130,130,160)
+cto.BackgroundTransparency=1
+cto.ZIndex=4
+local cn=Instance.new("TextLabel",creditTab)
+cn.Size=UDim2.new(1,-16,0,26)
+cn.Position=UDim2.new(0,8,0,88)
+cn.Text="Eclipse"
+cn.Font=Enum.Font.GothamBlack
+cn.TextScaled=true
+cn.TextColor3=Color3.fromRGB(255,255,255)
+cn.BackgroundTransparency=1
+cn.ZIndex=4
+local cnG=Instance.new("UIGradient",cn)
+cnG.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(1,Color3.fromRGB(180,180,200))})
+cnG.Rotation=90
+local cdv=Instance.new("Frame",creditTab)
+cdv.Size=UDim2.new(0.55,0,0,1)
+cdv.Position=UDim2.new(0.225,0,0,118)
+cdv.BackgroundColor3=Color3.fromRGB(180,180,200)
+cdv.BackgroundTransparency=0.5
+cdv.BorderSizePixel=0
+cdv.ZIndex=4
+local em=Instance.new("TextLabel",creditTab)
+em.Size=UDim2.new(1,-20,0,30)
+em.Position=UDim2.new(0,10,0,126)
+em.Text="Enhanced by Eclipse ✦"
+em.Font=Enum.Font.GothamBold
+em.TextScaled=true
+em.TextColor3=Color3.fromRGB(200,200,220)
+em.BackgroundTransparency=1
+em.ZIndex=4
+local bdg=Instance.new("Frame",creditTab)
+bdg.Size=UDim2.new(0,106,0,22)
+bdg.Position=UDim2.new(0.5,-53,1,-30)
+bdg.BackgroundColor3=Color3.fromRGB(30,30,44)
+bdg.BorderSizePixel=0
+bdg.ZIndex=4
+Instance.new("UICorner",bdg).CornerRadius=UDim.new(1,0)
+local bdgS=Instance.new("UIStroke",bdg)
+bdgS.Color=Color3.fromRGB(200,200,220)
+bdgS.Thickness=1
+bdgS.Transparency=0.3
+local bdt=Instance.new("TextLabel",bdg)
+bdt.Size=UDim2.new(1,0,1,0)
+bdt.Text="👑 ECL Creator 👑"
+bdt.Font=Enum.Font.GothamBold
+bdt.TextScaled=true
+bdt.TextColor3=Color3.fromRGB(230,230,245)
+bdt.BackgroundTransparency=1
+bdt.ZIndex=5
+
+-- ═══════════════════════════════════════
+-- LOADING SEQUENCE
+-- ═══════════════════════════════════════
+task.spawn(function()
+	local steps = {
+		{p=20,  d=0.22, msg="Initializing..."},
+		{p=45,  d=0.25, msg="Loading assets..."},
+		{p=70,  d=0.22, msg="Almost ready..."},
+		{p=90,  d=0.20, msg="Finishing up..."},
+		{p=100, d=0.18, msg="Done!"},
+	}
+
+	for _, step in ipairs(steps) do
+		task.wait(step.d)
+		statusLabel.Text = step.msg
+		pctLabel.Text = step.p .. "%"
+		TweenService:Create(barFill, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Size = UDim2.new(step.p/100, 0, 1, 0)
+		}):Play()
+	end
+
+	task.wait(0.3)
+
+	-- Turn green at 100%
+	TweenService:Create(barFill, TweenInfo.new(0.25), {BackgroundColor3=Color3.fromRGB(60,200,100)}):Play()
+	TweenService:Create(pctLabel, TweenInfo.new(0.25), {TextColor3=Color3.fromRGB(80,220,120)}):Play()
+	TweenService:Create(cardS, TweenInfo.new(0.25), {Color=Color3.fromRGB(60,200,100)}):Play()
+
+	task.wait(0.35)
+
+	-- Fade card out
+	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0.5, -130, 0.5, -40),
+		Size = UDim2.new(0, 260, 0, 90),
+	}):Play()
+	for _, v in ipairs(card:GetDescendants()) do
+		pcall(function()
+			if v:IsA("TextLabel") then
+				TweenService:Create(v,TweenInfo.new(0.25),{TextTransparency=1,BackgroundTransparency=1}):Play()
+			elseif v:IsA("Frame") then
+				TweenService:Create(v,TweenInfo.new(0.25),{BackgroundTransparency=1}):Play()
+				local st=v:FindFirstChildOfClass("UIStroke")
+				if st then TweenService:Create(st,TweenInfo.new(0.25),{Transparency=1}):Play() end
+			end
+		end)
+	end
+
+	task.wait(0.4)
+	card:Destroy()
+
+	-- Pop in main UI
+	frame.Visible = true
+	frame.Size = UDim2.new(0, 300, 0, 215)
+	frame.Position = UDim2.new(0.5, -150, 0.5, -107)
+	TweenService:Create(frame, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Size = UDim2.new(0, 380, 0, 270),
+		Position = UDim2.new(0.5, -190, 0.5, -135),
+	}):Play()
+end)
